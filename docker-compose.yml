@@ -1,0 +1,49 @@
+services:
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        REACT_APP_API_URL: http://localhost:${BACKEND_PORT}
+    container_name: frontend_ventas
+    ports:
+      - "${FRONTEND_PORT}:80"
+    depends_on:
+      - backend
+    networks:
+      - ventas_net
+
+  backend:
+    build: ./backend
+    container_name: backend_ventas
+    ports:
+      - "${BACKEND_PORT}:5000"
+    env_file:
+      - .env
+    depends_on:
+      - db
+    volumes:
+      - ./backend:/app
+      - /app/node_modules
+    networks:
+      - ventas_net
+
+  db:
+    image: postgres:15-alpine
+    container_name: db_ventas
+    restart: always
+    environment:
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASS}
+      POSTGRES_DB: ${DB_NAME}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - ventas_net
+
+volumes:
+  postgres_data:
+
+networks:
+  ventas_net:
+    driver: bridge
